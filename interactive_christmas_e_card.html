@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Season's Greetings — Interactive Christmas E-Card</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for festive editorial typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* CSS Custom Properties for Theme Switching */
+    :root {
+      --bg-top: #071318;
+      --bg-mid: #0c2229;
+      --bg-bot: #102a25;
+      --card-cover-1: #7a1622;
+      --card-cover-2: #4c0b13;
+      --accent-gold: #e6c27a;
+      --accent-gold-bright: #fae19d;
+      --accent-glow: rgba(230, 194, 122, 0.35);
+      --seal-bg: #9e1b29;
+      --inside-paper: #fdf9f1;
+      --inside-border: #d9be82;
+      --inside-text: #2a211b;
+      --inside-accent: #8c1d2b;
+    }
+
+    /* Theme: Evergreen & Champagne */
+    [data-theme="evergreen"] {
+      --bg-top: #06140e;
+      --bg-mid: #0d281e;
+      --bg-bot: #143629;
+      --card-cover-1: #164232;
+      --card-cover-2: #0b261c;
+      --accent-gold: #e5cfa0;
+      --accent-gold-bright: #fff0cc;
+      --accent-glow: rgba(229, 207, 160, 0.35);
+      --seal-bg: #8f242e;
+      --inside-paper: #fcfaf4;
+      --inside-border: #cbb382;
+      --inside-text: #1c2b24;
+      --inside-accent: #184a37;
+    }
+
+    /* Theme: Winter Frost */
+    [data-theme="frost"] {
+      --bg-top: #081221;
+      --bg-mid: #102542;
+      --bg-bot: #19365c;
+      --card-cover-1: #1b3b66;
+      --card-cover-2: #0e223d;
+      --accent-gold: #d6e4f0;
+      --accent-gold-bright: #ffffff;
+      --accent-glow: rgba(186, 218, 245, 0.4);
+      --seal-bg: #29568f;
+      --inside-paper: #f7fbff;
+      --inside-border: #9cb9d6;
+      --inside-text: #162638;
+      --inside-accent: #1d4678;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 20%, var(--bg-mid) 0%, var(--bg-top) 55%, var(--bg-bot) 100%);
+      color: #f8f5ee;
+      overflow-x: hidden;
+      transition: background 0.7s ease;
+    }
+
+    .font-script {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Snow & Bokeh Canvas Layer */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Subtle Ambient String Lights at Top */
+    .fairy-lights {
+      position: fixed;
+      top: -6px;
+      left: 0;
+      width: 100%;
+      height: 44px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 2;
+      padding: 0 12px;
+    }
+
+    .bulb {
+      width: 8px;
+      height: 12px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      background: var(--accent-gold-bright);
+      box-shadow: 0 0 12px 3px var(--accent-glow), 0 0 24px 6px rgba(255, 224, 145, 0.2);
+      animation: twinkle 3.2s infinite ease-in-out;
+      transform-origin: top center;
+    }
+
+    .bulb:nth-child(odd) {
+      animation-delay: 0.8s;
+      margin-top: 8px;
+    }
+    .bulb:nth-child(3n) {
+      animation-delay: 1.7s;
+      margin-top: 14px;
+    }
+    .bulb:nth-child(4n) {
+      animation-delay: 2.3s;
+      margin-top: 5px;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.95; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.82); }
+    }
+
+    /* 3D Card Stage & Perspective */
+    .card-stage {
+      perspective: 1800px;
+      width: 100%;
+      max-width: 440px;
+      min-height: 560px;
+      height: min(74dvh, 620px);
+      position: relative;
+      z-index: 10;
+      margin: auto;
+    }
+
+    .card-book {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.25, 1, 0.35, 1);
+    }
+
+    /* Inside Base Page (Stationery) */
+    .card-inside {
+      position: absolute;
+      inset: 0;
+      background-color: var(--inside-paper);
+      background-image:
+        radial-gradient(rgba(180, 150, 100, 0.08) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255,255,255,0.65) 0%, rgba(242,232,213,0.4) 100%);
+      background-size: 20px 20px, 100% 100%;
+      border-radius: 20px;
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+      color: var(--inside-text);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: background-color 0.5s ease, color 0.5s ease;
+    }
+
+    .card-inside-frame {
+      border: 1.5px solid var(--inside-border);
+      border-radius: 14px;
+      height: 100%;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    /* Front Cover (3D Hinged Door) */
+    .card-cover {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 1.15s cubic-bezier(0.34, 1.15, 0.4, 1), opacity 0.4s ease 0.75s;
+      cursor: pointer;
+      z-index: 20;
+      box-shadow: 0 25px 55px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-cover.is-open {
+      transform: rotateY(-165deg);
+      pointer-events: none;
+    }
+
+    /* On small mobile screens, fade out the swung door slightly past 115deg so it doesn't clip viewport edges awkwardly */
+    @media (max-width: 640px) {
+      .card-cover.is-open {
+        transform: rotateY(-145deg);
+        opacity: 0;
+      }
+    }
+
+    .cover-front,
+    .cover-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .cover-front {
+      background: radial-gradient(circle at 30% 25%, var(--card-cover-1) 0%, var(--card-cover-2) 100%);
+      border: 1px solid rgba(255, 235, 190, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 22px;
+      overflow: hidden;
+      transition: background 0.6s ease;
+    }
+
+    /* Subtle festive damask / foil border on cover */
+    .cover-foil-border {
+      position: absolute;
+      inset: 14px;
+      border: 1.5px solid var(--accent-gold);
+      border-radius: 14px;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .cover-foil-border::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 0.5px solid var(--accent-gold);
+      border-radius: 10px;
+      opacity: 0.5;
+    }
+
+    .cover-back {
+      background: linear-gradient(135deg, #f3ead8 0%, #e6d8be 100%);
+      transform: rotateY(180deg);
+      border: 1px solid var(--inside-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* Wax Seal Button */
+    .wax-seal {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #c92a3e 0%, var(--seal-bg) 65%, #5c0c15 100%);
+      box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.5),
+        inset 0 2px 5px rgba(255, 255, 255, 0.35),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.45),
+        0 0 0 4px rgba(230, 194, 122, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      animation: sealPulse 2.8s infinite ease-in-out;
+    }
+
+    .card-cover:hover .wax-seal,
+    .card-cover:active .wax-seal {
+      transform: scale(1.07);
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.6),
+        inset 0 2px 6px rgba(255, 255, 255, 0.45),
+        0 0 0 6px rgba(230, 194, 122, 0.45);
+    }
+
+    @keyframes sealPulse {
+      0%, 100% { box-shadow: 0 10px 22px rgba(0,0,0,0.5), inset 0 2px 5px rgba(255,255,255,0.35), 0 0 0 4px rgba(230, 194, 122, 0.25); }
+      50% { box-shadow: 0 12px 26px rgba(0,0,0,0.55), inset 0 2px 5px rgba(255,255,255,0.4), 0 0 0 9px rgba(230, 194, 122, 0.12); }
+    }
+
+    /* Gold Ribbon behind seal */
+    .ribbon-band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 16px;
+      background: linear-gradient(90deg, rgba(212,175,95,0.25) 0%, rgba(245,217,147,0.85) 50%, rgba(212,175,95,0.25) 100%);
+      border-top: 1px solid rgba(255, 248, 220, 0.6);
+      border-bottom: 1px solid rgba(140, 105, 40, 0.6);
+      pointer-events: none;
+    }
+
+    /* Subtle Staggered Entrance for Inside Text */
+    .inside-reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .card-book.opened .inside-reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .card-book.opened .delay-1 { transition-delay: 0.35s; }
+    .card-book.opened .delay-2 { transition-delay: 0.5s; }
+    .card-book.opened .delay-3 { transition-delay: 0.65s; }
+    .card-book.opened .delay-4 { transition-delay: 0.8s; }
+
+    /* Custom Modal Backdrop */
+    .modal-backdrop {
+      background: rgba(5, 12, 16, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Toast Notification */
+    #toast {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-dvh relative select-none">
+
+  <!-- Layered Falling Snow Canvas -->
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Warm Twinkling Fairy Lights -->
+  <div class="fairy-lights" aria-hidden="true">
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+  </div>
+
+  <!-- Top Floating Controls Bar -->
+  <header class="relative z-30 w-full max-w-2xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
+    <!-- Sound / Chime Toggle -->
+    <button
+      id="soundToggleBtn"
+      type="button"
+      aria-label="Toggle festive music chime"
+      class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 border border-white/15 text-xs sm:text-sm font-medium text-amber-100 backdrop-blur-md transition shadow-lg"
+    >
+      <svg id="soundIconOn" class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+      </svg>
+      <svg id="soundIconOff" class="w-4 h-4 text-slate-300 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+      </svg>
+      <span id="soundLabel">Chimes On</span>
+    </button>
+
+    <!-- Customize & Share Trigger -->
+    <button
+      id="openCustomizeBtn"
+      type="button"
+      class="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-300/20 hover:bg-amber-300/30 active:scale-95 border border-amber-200/35 text-xs sm:text-sm font-medium text-amber-100 backdrop-blur-md transition shadow-lg"
+    >
+      <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+      </svg>
+      <span>Customize &amp; Share</span>
+    </button>
+  </header>
+
+  <!-- Main Interactive Card Stage -->
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-3">
+    <div class="card-stage">
+      <div id="cardBook" class="card-book">
+
+        <!-- INSIDE OF THE CARD -->
+        <section class="card-inside" aria-label="Inside of Christmas Card">
+          <div class="card-inside-frame">
+
+            <!-- Top Decorative Holly & Star Header -->
+            <div class="flex flex-col items-center text-center inside-reveal delay-1">
+              <!-- Festive Inline SVG Illustration: Pine & Gold Ornament -->
+              <svg class="w-20 h-14 mb-1" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- Pine needles -->
+                <path d="M60 12C45 14 30 22 20 32M60 12C75 14 90 22 100 32" stroke="#2d5a43" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M44 16L36 10M35 21L26 16M28 26L18 23M42 18L38 27M32 23L29 33" stroke="#2d5a43" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M76 16L84 10M85 21L94 16M92 26L102 23M78 18L82 27M88 23L91 33" stroke="#2d5a43" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- Berries -->
+                <circle cx="56" cy="15" r="3.2" fill="#b82937"/>
+                <circle cx="64" cy="15" r="3.2" fill="#b82937"/>
+                <circle cx="60" cy="19" r="3.2" fill="#9e1b29"/>
+                <!-- Hanging Ornament -->
+                <line x1="60" y1="20" x2="60" y2="33" stroke="#b89346" stroke-width="1.5"/>
+                <rect x="55" y="32" width="10" height="5" rx="1.5" fill="#d4af5f"/>
+                <circle cx="60" cy="54" r="18" fill="url(#ornamentGrad)" stroke="#b89346" stroke-width="1.5"/>
+                <!-- Ornament Star Motif -->
+                <path d="M60 44L62.4 50.8L69.5 51L63.9 55.3L65.9 62L60 58L54.1 62L56.1 55.3L50.5 51L57.6 50.8L60 44Z" fill="#fdf6e2" opacity="0.9"/>
+                <defs>
+                  <radialGradient id="ornamentGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(54 47) rotate(50) scale(28)">
+                    <stop stop-color="#d63a49"/>
+                    <stop offset="1" stop-color="#7c1420"/>
+                  </radialGradient>
+                </defs>
+              </svg>
+
+              <p class="uppercase tracking-[0.22em] text-[10px] font-semibold opacity-65">Merry Christmas</p>
+              <h2 id="displayRecipient" class="font-serif-editorial text-2xl sm:text-3xl font-semibold mt-0.5" style="color: var(--inside-accent);">
+                Dearest Friends &amp; Family,
+              </h2>
+            </div>
+
+            <!-- Main Greeting Message Body -->
+            <div class="my-auto py-3 px-1 text-center inside-reveal delay-2">
+              <p id="displayMessage" class="font-serif-editorial text-lg sm:text-[21px] leading-relaxed whitespace-pre-line">
+                May your home be filled with the warmth of candlelight, the laughter of loved ones, and the quiet magic of the winter season. Wishing you peace, joy, and bright beginnings in the year ahead.
+              </p>
+            </div>
+
+            <!-- Sender Signature & Re-close Action -->
+            <div class="flex flex-col items-center text-center inside-reveal delay-3">
+              <div class="w-16 h-px mb-2.5 opacity-40" style="background-color: var(--inside-accent);"></div>
+              <p class="text-xs uppercase tracking-[0.18em] opacity-60">With warm wishes,</p>
+              <p id="displaySender" class="font-script text-3xl sm:text-4xl mt-1" style="color: var(--inside-accent);">
+                The Anderson Family
+              </p>
+
+              <!-- Subtle Bottom Action Row inside card -->
+              <div class="mt-4 pt-2 flex items-center gap-3">
+                <button
+                  id="closeCardBtn"
+                  type="button"
+                  class="text-xs font-medium px-3 py-1.5 rounded-full border border-black/15 hover:bg-black/5 active:scale-95 transition opacity-75 hover:opacity-100"
+                >
+                  ↺ Close Cover
+                </button>
+                <button
+                  id="replayChimeBtn"
+                  type="button"
+                  class="text-xs font-medium px-3 py-1.5 rounded-full border border-black/15 hover:bg-black/5 active:scale-95 transition opacity-75 hover:opacity-100"
+                >
+                  ♪ Play Chime
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- FRONT COVER OF THE CARD (3D Folding Door) -->
+        <div
+          id="cardCover"
+          class="card-cover"
+          role="button"
+          tabindex="0"
+          aria-label="Tap to open Christmas e-card"
+        >
+          <!-- Outer Cover Face -->
+          <div class="cover-front">
+            <div class="cover-foil-border"></div>
+
+            <!-- Top Year & Starburst -->
+            <div class="relative z-10 flex flex-col items-center mt-3 text-center">
+              <!-- Golden North Star SVG -->
+              <svg class="w-12 h-12 mb-2 drop-shadow" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M32 4L36.5 25.5L58 30L36.5 34.5L32 56L27.5 34.5L6 30L27.5 25.5L32 4Z" fill="url(#goldStar)"/>
+                <path d="M32 14L34.2 27.8L48 30L34.2 32.2L32 46L29.8 32.2L16 30L29.8 27.8L32 14Z" fill="#FFF8E1"/>
+                <circle cx="32" cy="30" r="3" fill="#FFFFFF"/>
+                <defs>
+                  <linearGradient id="goldStar" x1="6" y1="4" x2="58" y2="56" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFF2C2"/>
+                    <stop offset="0.5" stop-color="#E6C27A"/>
+                    <stop offset="1" stop-color="#B68B3A"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="uppercase tracking-[0.3em] text-[11px] font-medium" style="color: var(--accent-gold);">
+                Holiday Edition
+              </span>
+            </div>
+
+            <!-- Centerpiece Festive Title -->
+            <div class="relative z-10 text-center px-3 my-2">
+              <h1 class="font-script text-5xl sm:text-6xl leading-tight drop-shadow-md" style="color: var(--accent-gold-bright);">
+                Season’s<br/>Greetings
+              </h1>
+              <p class="font-serif-editorial italic text-base sm:text-lg mt-2 opacity-90" style="color: var(--accent-gold);">
+                A special holiday note for <span id="coverRecipientHint" class="underline decoration-amber-300/40 underline-offset-4">you</span>
+              </p>
+            </div>
+
+            <!-- Ribbon & Interactive Wax Seal -->
+            <div class="relative w-full flex flex-col items-center justify-center mb-3">
+              <div class="ribbon-band"></div>
+              <div class="wax-seal" aria-hidden="true">
+                <!-- Embossed Snowflake / Tree Crest inside Seal -->
+                <svg class="w-10 h-10 text-amber-200/90 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+                  <circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity="0.25" />
+                </svg>
+              </div>
+              <span class="mt-3 text-[11px] uppercase tracking-[0.24em] font-semibold px-3 py-1 rounded-full bg-black/25 border border-white/10" style="color: var(--accent-gold-bright);">
+                Tap Seal to Open
+              </span>
+            </div>
+          </div>
+
+          <!-- Inner Left Back of Cover (visible mid-flip) -->
+          <div class="cover-back">
+            <div class="text-center opacity-50">
+              <p class="font-script text-3xl text-amber-900">Joy &amp; Peace</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Subtle Footer Hint -->
+  <footer class="relative z-20 text-center pb-4 px-4">
+    <p class="text-[11px] text-white/45 tracking-wide">
+      Tap the card to open &bull; Customize to generate a QR-ready link
+    </p>
+  </footer>
+
+  <!-- CUSTOMIZE & SHARE MODAL DRAWER -->
+  <div
+    id="customizeModal"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="w-full max-w-lg bg-slate-900/95 border border-white/15 rounded-t-3xl sm:rounded-3xl shadow-2xl text-slate-100 max-h-[90dvh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-base sm:text-lg font-semibold text-amber-200">Personalize Your E-Card</h3>
+          <p class="text-xs text-slate-400">Changes preview live &amp; encode into your shareable URL</p>
+        </div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="Close customization panel"
+          class="p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable Form) -->
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+
+        <!-- Theme Selector -->
+        <div>
+          <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">Card Theme</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              data-theme-choice="crimson"
+              class="theme-btn flex items-center justify-center gap-2 py-2.5 px-2 rounded-xl border border-amber-300/60 bg-rose-950/70 text-xs font-medium text-amber-100 transition"
+            >
+              <span class="w-3 h-3 rounded-full bg-rose-600 border border-amber-300"></span>
+              Crimson
+            </button>
+            <button
+              type="button"
+              data-theme-choice="evergreen"
+              class="theme-btn flex items-center justify-center gap-2 py-2.5 px-2 rounded-xl border border-white/15 bg-emerald-950/70 text-xs font-medium text-slate-200 transition"
+            >
+              <span class="w-3 h-3 rounded-full bg-emerald-600 border border-amber-200"></span>
+              Evergreen
+            </button>
+            <button
+              type="button"
+              data-theme-choice="frost"
+              class="theme-btn flex items-center justify-center gap-2 py-2.5 px-2 rounded-xl border border-white/15 bg-sky-950/70 text-xs font-medium text-slate-200 transition"
+            >
+              <span class="w-3 h-3 rounded-full bg-sky-500 border border-white"></span>
+              Frost
+            </button>
+          </div>
+        </div>
+
+        <!-- Recipient Input -->
+        <div>
+          <label for="inputRecipient" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
+            Recipient Name
+          </label>
+          <input
+            id="inputRecipient"
+            type="text"
+            maxlength="60"
+            placeholder="e.g., Sarah &amp; Mark"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-amber-300 transition"
+          />
+        </div>
+
+        <!-- One-Click Greeting Presets -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="inputMessage" class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+              Greeting Message
+            </label>
+            <span class="text-[11px] text-slate-400">Quick presets:</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" data-preset="classic" class="preset-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-amber-300/20 text-xs text-amber-200 transition">
+              Classic
+            </button>
+            <button type="button" data-preset="family" class="preset-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-amber-300/20 text-xs text-amber-200 transition">
+              Warm Family
+            </button>
+            <button type="button" data-preset="playful" class="preset-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-amber-300/20 text-xs text-amber-200 transition">
+              Playful
+            </button>
+            <button type="button" data-preset="business" class="preset-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-amber-300/20 text-xs text-amber-200 transition">
+              Business / Team
+            </button>
+          </div>
+          <textarea
+            id="inputMessage"
+            rows="4"
+            maxlength="420"
+            placeholder="Write your holiday wishes..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-amber-300 transition resize-none leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Sender Signature Input -->
+        <div>
+          <label for="inputSender" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
+            From (Signature)
+          </label>
+          <input
+            id="inputSender"
+            type="text"
+            maxlength="60"
+            placeholder="e.g., Warmly, Alex"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-amber-300 transition"
+          />
+        </div>
+
+        <!-- QR Code Hosting Tip Box -->
+        <div class="p-3.5 rounded-2xl bg-amber-300/10 border border-amber-300/25 text-xs text-amber-100/90 space-y-1">
+          <p class="font-semibold text-amber-200">How to turn this into a scannable QR card:</p>
+          <p class="text-slate-300 leading-relaxed">
+            1. Host this HTML file online (e.g., GitHub Pages, Netlify Drop, or Vercel).<br/>
+            2. Click <strong>Copy Shareable Link</strong> below and paste that URL into any free QR code generator.
+          </p>
+        </div>
+      </div>
+
+      <!-- Modal Footer Action Buttons -->
+      <div class="p-4 border-t border-white/10 bg-slate-950/60 flex flex-col sm:flex-row gap-2.5">
+        <button
+          id="copyLinkBtn"
+          type="button"
+          class="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-semibold text-sm shadow-lg transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <span>Copy Shareable Link</span>
+        </button>
+
+        <button
+          id="downloadHtmlBtn"
+          type="button"
+          class="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.99] border border-white/15 text-white font-medium text-sm transition"
+        >
+          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download Standalone HTML</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Banner -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/95 border border-amber-300/40 text-amber-100 text-xs sm:text-sm font-medium shadow-2xl opacity-0 pointer-events-none translate-y-3"
+  >
+    Link copied to clipboard!
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. STATE & PRESETS CONFIGURATION
+     * ============================================================================
+     */
+    const PRESETS = {
+      classic: "May your home be filled with the warmth of candlelight, the laughter of loved ones, and the quiet magic of the winter season. Wishing you peace, joy, and bright beginnings in the year ahead.",
+      family: "No matter how many miles lie between us, you are always close in heart during the holidays. Wishing you cozy evenings, joyful reunions, and a Christmas wrapped in love.",
+      playful: "May your cocoa be extra marshmallowy, your holiday playlist never skip, and Santa bring everything you actually asked for! Have a wonderfully merry Christmas!",
+      business: "Thank you for your partnership, trust, and collaboration throughout the year. Wishing you and your loved ones a restful holiday season and a prosperous, inspiring New Year."
+    };
+
+    const cardState = {
+      to: "Dearest Friends & Family,",
+      msg: PRESETS.classic,
+      from: "The Anderson Family",
+      theme: "crimson",
+      isOpen: false,
+      soundEnabled: true
+    };
+
+    // DOM Elements
+    const cardBook = document.getElementById("cardBook");
+    const cardCover = document.getElementById("cardCover");
+    const closeCardBtn = document.getElementById("closeCardBtn");
+    const replayChimeBtn = document.getElementById("replayChimeBtn");
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    const soundIconOn = document.getElementById("soundIconOn");
+    const soundIconOff = document.getElementById("soundIconOff");
+    const soundLabel = document.getElementById("soundLabel");
+
+    const displayRecipient = document.getElementById("displayRecipient");
+    const coverRecipientHint = document.getElementById("coverRecipientHint");
+    const displayMessage = document.getElementById("displayMessage");
+    const displaySender = document.getElementById("displaySender");
+
+    const customizeModal = document.getElementById("customizeModal");
+    const openCustomizeBtn = document.getElementById("openCustomizeBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const inputRecipient = document.getElementById("inputRecipient");
+    const inputMessage = document.getElementById("inputMessage");
+    const inputSender = document.getElementById("inputSender");
+    const copyLinkBtn = document.getElementById("copyLinkBtn");
+    const downloadHtmlBtn = document.getElementById("downloadHtmlBtn");
+    const toast = document.getElementById("toast");
+
+    /**
+     * ============================================================================
+     * 2. URL QUERY PARAMETER PARSING & SYNCING
+     * Allows QR codes pointing to ?to=...&msg=...&from=...&theme=... to auto-populate
+     * ============================================================================
+     */
+    function loadStateFromURL() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has("to") && params.get("to").trim() !== "") {
+          cardState.to = params.get("to").trim();
+        }
+        if (params.has("msg") && params.get("msg").trim() !== "") {
+          cardState.msg = params.get("msg").trim();
+        }
+        if (params.has("from") && params.get("from").trim() !== "") {
+          cardState.from = params.get("from").trim();
+        }
+        if (params.has("theme")) {
+          const t = params.get("theme").toLowerCase();
+          if (["crimson", "evergreen", "frost"].includes(t)) {
+            cardState.theme = t;
+          }
+        }
+      } catch (err) {
+        console.warn("Could not parse URL parameters:", err);
+      }
+    }
+
+    function buildShareableURL() {
+      const url = new URL(window.location.href.split("?")[0]);
+      url.searchParams.set("to", cardState.to);
+      url.searchParams.set("msg", cardState.msg);
+      url.searchParams.set("from", cardState.from);
+      url.searchParams.set("theme", cardState.theme);
+      return url.toString();
+    }
+
+    function updateURLSilently() {
+      try {
+        const shareUrl = buildShareableURL();
+        window.history.replaceState({}, "", shareUrl);
+      } catch (e) {
+        // Ignore in sandboxed iframe contexts where replaceState is restricted
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. RENDER UI & THEME UPDATES
+     * ============================================================================
+     */
+    function applyStateToUI() {
+      // Theme attribute on <html>
+      if (cardState.theme === "crimson") {
+        document.documentElement.removeAttribute("data-theme");
+      } else {
+        document.documentElement.setAttribute("data-theme", cardState.theme);
+      }
+
+      // Text fields
+      displayRecipient.textContent = cardState.to || "Season's Greetings,";
+      displayMessage.textContent = cardState.msg || PRESETS.classic;
+      displaySender.textContent = cardState.from || "Warm Wishes";
+
+      // Clean cover hint (strip trailing comma if present)
+      const cleanName = (cardState.to || "you").replace(/,\s*$/, "");
+      coverRecipientHint.textContent = cleanName;
+
+      // Sync form inputs
+      inputRecipient.value = cardState.to;
+      inputMessage.value = cardState.msg;
+      inputSender.value = cardState.from;
+
+      // Highlight active theme button in modal
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        const isSelected = btn.dataset.themeChoice === cardState.theme;
+        btn.classList.toggle("border-amber-300", isSelected);
+        btn.classList.toggle("ring-2", isSelected);
+        btn.classList.toggle("ring-amber-300/40", isSelected);
+        btn.classList.toggle("border-white/15", !isSelected);
+      });
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove("opacity-0", "translate-y-3");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "translate-y-3");
+      }, 2800);
+    }
+
+    /**
+     * ============================================================================
+     * 4. WEB AUDIO API FESTIVE CHIME SYNTHESIZER (Zero External Audio Files)
+     * Plays a delicate celesta/music-box holiday arpeggio ("We Wish You / Bells")
+     * ============================================================================
+     */
+    let audioCtx = null;
+
+    function playHolidayChime() {
+      if (!cardState.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        // Notes in Hz: D5, G5, A5, B5, D6, B5, G5, A5, B5, D6 (warm music-box chime)
+        const notes = [
+          { freq: 587.33, time: 0.00, dur: 0.55 }, // D5
+          { freq: 783.99, time: 0.18, dur: 0.65 }, // G5
+          { freq: 880.00, time: 0.36, dur: 0.55 }, // A5
+          { freq: 987.77, time: 0.52, dur: 0.70 }, // B5
+          { freq: 1174.66, time: 0.72, dur: 1.10 }, // D6
+          { freq: 987.77, time: 1.05, dur: 0.65 }, // B5
+          { freq: 783.99, time: 1.28, dur: 1.40 }  // G5
+        ];
+
+        notes.forEach((n) => {
+          const osc = audioCtx.createOscillator();
+          const overtone = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          // Sine fundamental + subtle octave shimmer for celesta bell timbre
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(n.freq, now + n.time);
+
+          overtone.type = "triangle";
+          overtone.frequency.setValueAtTime(n.freq * 2, now + n.time);
+
+          const overtoneGain = audioCtx.createGain();
+          overtoneGain.gain.setValueAtTime(0.08, now + n.time);
+
+          gain.gain.setValueAtTime(0.0001, now + n.time);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + n.time + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.time + n.dur);
+
+          osc.connect(gain);
+          overtone.connect(overtoneGain);
+          overtoneGain.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now + n.time);
+          overtone.start(now + n.time);
+          osc.stop(now + n.time + n.dur + 0.05);
+          overtone.stop(now + n.time + n.dur + 0.05);
+        });
+      } catch (err) {
+        console.warn("Audio chime skipped:", err);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. CARD OPEN / CLOSE & INTERACTION HANDLERS
+     * ============================================================================
+     */
+    function openCard() {
+      if (cardState.isOpen) return;
+      cardState.isOpen = true;
+      cardCover.classList.add("is-open");
+      cardBook.classList.add("opened");
+      playHolidayChime();
+      burstSnowflakes();
+    }
+
+    function closeCard() {
+      cardState.isOpen = false;
+      cardCover.classList.remove("is-open");
+      cardBook.classList.remove("opened");
+    }
+
+    cardCover.addEventListener("click", openCard);
+    cardCover.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openCard();
+      }
+    });
+
+    closeCardBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeCard();
+    });
+
+    replayChimeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!cardState.soundEnabled) {
+        cardState.soundEnabled = true;
+        updateSoundToggleUI();
+      }
+      playHolidayChime();
+    });
+
+    function updateSoundToggleUI() {
+      soundIconOn.classList.toggle("hidden", !cardState.soundEnabled);
+      soundIconOff.classList.toggle("hidden", cardState.soundEnabled);
+      soundLabel.textContent = cardState.soundEnabled ? "Chimes On" : "Muted";
+    }
+
+    soundToggleBtn.addEventListener("click", () => {
+      cardState.soundEnabled = !cardState.soundEnabled;
+      updateSoundToggleUI();
+      if (cardState.soundEnabled) {
+        playHolidayChime();
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 6. CUSTOMIZE MODAL, COPY LINK & STANDALONE HTML EXPORT
+     * ============================================================================
+     */
+    openCustomizeBtn.addEventListener("click", () => {
+      customizeModal.classList.remove("hidden");
+      customizeModal.classList.add("flex");
+    });
+
+    function closeCustomizeModal() {
+      customizeModal.classList.add("hidden");
+      customizeModal.classList.remove("flex");
+    }
+
+    closeModalBtn.addEventListener("click", closeCustomizeModal);
+    customizeModal.addEventListener("click", (e) => {
+      if (e.target === customizeModal) closeCustomizeModal();
+    });
+
+    // Live input bindings
+    inputRecipient.addEventListener("input", (e) => {
+      cardState.to = e.target.value;
+      applyStateToUI();
+      updateURLSilently();
+    });
+
+    inputMessage.addEventListener("input", (e) => {
+      cardState.msg = e.target.value;
+      applyStateToUI();
+      updateURLSilently();
+    });
+
+    inputSender.addEventListener("input", (e) => {
+      cardState.from = e.target.value;
+      applyStateToUI();
+      updateURLSilently();
+    });
+
+    // Theme buttons
+    document.querySelectorAll(".theme-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cardState.theme = btn.dataset.themeChoice;
+        applyStateToUI();
+        updateURLSilently();
+      });
+    });
+
+    // Preset message buttons
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.preset;
+        if (PRESETS[key]) {
+          cardState.msg = PRESETS[key];
+          applyStateToUI();
+          updateURLSilently();
+          showToast("Applied " + btn.textContent.trim() + " template");
+        }
+      });
+    });
+
+    // Copy Shareable Link (using document.execCommand fallback for iframe compatibility)
+    copyLinkBtn.addEventListener("click", () => {
+      const shareUrl = buildShareableURL();
+      const tempInput = document.createElement("textarea");
+      tempInput.value = shareUrl;
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand("copy");
+        showToast("Shareable link copied! Ready for QR code.");
+      } catch (err) {
+        showToast("Could not copy automatically—check address bar URL.");
+      }
+      document.body.removeChild(tempInput);
+    });
+
+    // Download Standalone HTML with current custom message baked in as defaults
+    downloadHtmlBtn.addEventListener("click", () => {
+      try {
+        // Clone current document HTML and inject baked-in default state
+        let htmlSource = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const bakedStateBlock = `const cardState = ${JSON.stringify({
+          to: cardState.to,
+          msg: cardState.msg,
+          from: cardState.from,
+          theme: cardState.theme,
+          isOpen: false,
+          soundEnabled: true
+        }, null, 6)};`;
+
+        htmlSource = htmlSource.replace(
+          /const cardState = \{[\s\S]*?\};/,
+          bakedStateBlock
+        );
+
+        const blob = new Blob([htmlSource], { type: "text/html;charset=utf-8" });
+        const downloadUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = "christmas-ecard.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(downloadUrl);
+        showToast("Downloaded personalized christmas-ecard.html!");
+      } catch (err) {
+        showToast("Download failed. Please try again.");
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 7. LAYERED PARALLAX SNOWFALL CANVAS ENGINE
+     * ============================================================================
+     */
+    const canvas = document.getElementById("snowCanvas");
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    let snowflakes = [];
+    let windAngle = 0;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function createFlake(startAtTop = false) {
+      // Depth layers: 0 = distant tiny flakes, 1 = mid flakes, 2 = close soft bokeh flakes
+      const layer = Math.random() < 0.55 ? 0 : Math.random() < 0.8 ? 1 : 2;
+      const radius = layer === 0 ? Math.random() * 1.4 + 0.7 : layer === 1 ? Math.random() * 2.2 + 1.6 : Math.random() * 3.5 + 2.8;
+      const speedY = layer === 0 ? Math.random() * 0.45 + 0.25 : layer === 1 ? Math.random() * 0.85 + 0.55 : Math.random() * 1.3 + 0.9;
+      const opacity = layer === 0 ? Math.random() * 0.35 + 0.2 : layer === 1 ? Math.random() * 0.45 + 0.35 : Math.random() * 0.3 + 0.2;
+
+      return {
+        x: Math.random() * width,
+        y: startAtTop ? -10 : Math.random() * height,
+        radius,
+        speedY,
+        driftPhase: Math.random() * Math.PI * 2,
+        driftSpeed: Math.random() * 0.015 + 0.005,
+        opacity,
+        isGoldSparkle: layer === 1 && Math.random() < 0.14
+      };
+    }
+
+    function initSnow() {
+      resizeCanvas();
+      const count = Math.min(Math.floor((width * height) / 9500), 130);
+      snowflakes = [];
+      for (let i = 0; i < count; i++) {
+        snowflakes.push(createFlake(false));
+      }
+    }
+
+    function burstSnowflakes() {
+      // Gentle celebratory swirl when opening card
+      for (let i = 0; i < 18; i++) {
+        const flake = createFlake(true);
+        flake.y = Math.random() * (height * 0.45);
+        flake.isGoldSparkle = i % 3 === 0;
+        snowflakes.push(flake);
+      }
+      if (snowflakes.length > 170) {
+        snowflakes.splice(0, snowflakes.length - 170);
+      }
+    }
+
+    function animateSnow() {
+      ctx.clearRect(0, 0, width, height);
+      windAngle += 0.004;
+      const globalWind = Math.sin(windAngle) * 0.35;
+
+      for (let i = 0; i < snowflakes.length; i++) {
+        const f = snowflakes[i];
+        f.driftPhase += f.driftSpeed;
+        f.y += f.speedY;
+        f.x += Math.sin(f.driftPhase) * 0.45 + globalWind;
+
+        if (f.y > height + 10) {
+          snowflakes[i] = createFlake(true);
+        }
+        if (f.x > width + 10) f.x = -10;
+        if (f.x < -10) f.x = width + 10;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+        if (f.isGoldSparkle) {
+          ctx.fillStyle = `rgba(250, 225, 157, ${f.opacity + 0.15})`;
+        } else {
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        }
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animateSnow);
+    }
+
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+    });
+
+    // Initialize everything cleanly on load
+    window.onload = function () {
+      loadStateFromURL();
+      applyStateToUI();
+      initSnow();
+      animateSnow();
+    };
+  </script>
+</body>
+</html>
